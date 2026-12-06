@@ -1,33 +1,35 @@
 import { test, expect } from '../../fixtures/baseTest';
+import checkoutData from '../../data/checkoutData.json';
 
 test.describe('SauceDemo E2E Checkout Flow', () => {
   test(
-    'user can login, add items to cart, and complete checkout',
+    'authenticated user can add items to cart and complete checkout',
     { tag: ['@smoke', '@e2e'] },
-    async ({ page, loginPage, inventoryPage, cartPage, checkoutPage }) => {
-      // ১. লগইন ধাপ
-      await loginPage.open();
-      await loginPage.login('standard_user', 'secret_sauce');
-      await expect(page).toHaveURL(/.*inventory\.html/);
+    async ({ page, inventoryPage, cartPage, checkoutPage }) => {
+      const { firstName, lastName, postalCode } = checkoutData.customer;
+
+      // Navigate directly to inventory using saved auth state
+      await page.goto('/inventory.html');
       await expect(inventoryPage.heading).toBeVisible();
 
-      // ২. দুটি প্রোডাক্ট কার্টে যুক্ত করা ও ব্যাজ যাচাই
-      await inventoryPage.addProductToCart('Sauce Labs Backpack');
-      await inventoryPage.addProductToCart('Sauce Labs Bike Light');
-      await expect(inventoryPage.cartBadge).toHaveText('2');
+      // Add products from test data to cart
+      for (const product of checkoutData.products) {
+        await inventoryPage.addProductToCart(product);
+      }
+      await expect(inventoryPage.cartBadge).toHaveText(String(checkoutData.products.length));
 
-      // ৩. কার্টে গিয়ে আইটেম সংখ্যা যাচাই
+      // Open cart and verify item count
       await inventoryPage.goToCart();
       await expect(page).toHaveURL(/.*cart\.html/);
-      await expect(cartPage.cartItems).toHaveCount(2);
+      await expect(cartPage.cartItems).toHaveCount(checkoutData.products.length);
 
-      // ৪. চেকআউট তথ্য পূরণ ও টোটাল যাচাই
+      // Fill customer checkout details and verify total
       await cartPage.proceedToCheckout();
-      await checkoutPage.fillCustomerInfo('Mahmudul', 'Anam', '1219');
+      await checkoutPage.fillCustomerInfo(firstName, lastName, postalCode);
       await expect(page).toHaveURL(/.*checkout-step-two\.html/);
-      await expect(checkoutPage.totalLabel).toContainText('$43.18');
+      await expect(checkoutPage.totalLabel).toContainText(checkoutData.expectedTotal);
 
-      // ৫. অর্ডার ফিনিশ ও কনফার্মেশন যাচাই
+      // Finish order and verify confirmation
       await checkoutPage.finishOrder();
       await expect(page).toHaveURL(/.*checkout-complete\.html/);
       await expect(checkoutPage.completeHeading).toBeVisible();
