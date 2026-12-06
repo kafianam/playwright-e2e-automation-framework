@@ -1,0 +1,51 @@
+name: Safe AI Healing PR Suggestion
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch_name:
+        description: 'Feature branch name for proposed test/locator fix'
+        required: true
+        default: 'ai-heal/locator-suggestion'
+
+jobs:
+  propose-healing-pr:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Create isolated branch for healing suggestions
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -b "${{ inputs.branch_name }}"
+
+      - name: Check for local healing changes and open PR
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git add .
+            git commit -m "chore(healing): propose selector/test fix for review"
+            git push -u origin "${{ inputs.branch_name }}"
+            gh pr create \
+              --base main \
+              --head "${{ inputs.branch_name }}" \
+              --title "AI Healing Suggestion: Test/Locator Update" \
+              --body "Automated healing suggestion opened as a PR for human QA review before merging into main."
+          else
+            echo "No uncommitted healing changes found. Nothing pushed to main."
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
