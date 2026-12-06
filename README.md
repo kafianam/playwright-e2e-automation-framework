@@ -1,4 +1,5 @@
 # Playwright E2E & API Automation Framework
+![Playwright E2E and API Tests](https://github.com/kafianam/playwright-e2e-automation-framework/actions/workflows/playwright.yml/badge.svg)
 
 End-to-end UI and API test automation framework built with **Playwright (JavaScript)** using the **Page Object Model (POM)**, reusable fixtures, session persistence (`storageState`), network mocking, GitHub Actions CI/CD, and PR-based AI self-healing workflows.
 
